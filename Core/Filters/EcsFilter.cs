@@ -47,6 +47,8 @@ namespace Secs
 			_world.OnEntityDeleted -= OnEntityDeleted;
 			_world.OnComponentAddedToEntity -= OnComponentAddedToEntity;
 			_world.OnComponentDeletedFromEntity -= OnComponentDeletedFromEntity;
+
+			ArrayPool<int>.Shared.Return(_iterateEntities);
 		}
 		
 		private void OnEntityDeleted(int entityId)
@@ -133,9 +135,14 @@ namespace Secs
 
 			if(_isEntitiesSetModified)
 			{
-				ArrayPool<int>.Shared.Return(_iterateEntities);
-				_iterateEntities = ArrayPool<int>.Shared.Rent(_entities.Count);
+				if(_iterateEntities.Length < _entities.Count)
+				{
+					ArrayPool<int>.Shared.Return(_iterateEntities);
+					_iterateEntities = ArrayPool<int>.Shared.Rent(_entities.Count);
+				}
+
 				_entities.CopyTo(_iterateEntities);
+				_isEntitiesSetModified = false;
 			}
 
 			return new Enumerator(_iterateEntities, _entities.Count);
@@ -186,10 +193,6 @@ namespace Secs
 			[MethodImpl(MethodImplOptions.AggressiveInlining)]
 			public void Dispose()
 			{
-				if(_entities != null)
-					ArrayPool<int>.Shared.Return(_entities);
-				
-				_entities = null;
 			}
 		}
 #endregion
